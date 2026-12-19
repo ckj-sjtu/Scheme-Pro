@@ -20,7 +20,7 @@ namespace Lexer{
      */
     struct CharSets{
     public:
-        CharSets()=delete;
+        CharSets() = delete;
         CharSets(const CharSets&) = delete;
         CharSets& operator=(const CharSets&) = delete;
 
