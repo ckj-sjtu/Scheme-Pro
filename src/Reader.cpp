@@ -10,6 +10,7 @@ namespace Lexer {
     bool validSymbol(const std::string& s)
     {
         // TODO Reader: Which ordinary and peculiar identifiers are valid?
+        if(s.empty()) return false;
         if(s == "+" || s == "-" || s == "...") return true;
         if(!CharSets::is_initial(s[0])) return false;
         for(int i = 1; i < s.size(); ++i){
@@ -54,7 +55,7 @@ namespace Lexer {
     bool CharSets::is_delimiter(char c)
     {
         // TODO Reader: Which whitespace and punctuation characters delimit tokens?
-        return (c == ' ') || (c == '\t') || (c == '\r') || (c == '\n') || (static_cast<int>(c) == EOF) || (c == '(') || (c == ')') || (c == '"') || (c == ';') || (c == '\'');
+        return (c == ' ') || (c == '\t') || (c == '\r') || (c == '\n') || (static_cast<int>(c) == EOF) || (c == '(') || (c == ')') || (c == '"') || (c == ';') || (c == '\'') || (c == '\v') || (c == '\f');
     }
 
     bool digit_check(size_t radix, char c)
@@ -125,7 +126,7 @@ namespace Lexer {
         auto slash{s.find('/', pos)};
         if(slash == std::string::npos){
             std::string pure_s{s.substr(pos)};
-            std::optional<unsigned long long> ans{parse_unsigned_base(s, base)};
+            std::optional<unsigned long long> ans{parse_unsigned_base(pure_s, base)};
             if(ans == std::nullopt) return std::nullopt;
             std::optional<int> int_ans{to_signed_int(*ans, negative)};
             return int_ans;
@@ -180,7 +181,7 @@ namespace Reader {
         while(true){
             int ch{cs.peek()};
             if(ch == EOF) return;
-            if(ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'){
+            if(ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' || ch == '\v' || ch == '\f'){
                 cs.get();
                 continue;
             }
@@ -330,8 +331,14 @@ namespace Reader {
 
         switch(ch){
             case '(' : return read_list_datum(cs);
-            case ')' :
-            case '.' : throw SchemeException::Reader_Error("Unexpected ')' or '.'");
+            case ')' : throw SchemeException::Reader_Error("Unexpected ')'");
+            case '.' :{
+                std::string tok(read_token(cs));
+                if(tok == "..."){
+                    return Datum(new SymbolDatum(std::move(tok)));
+                }
+                throw SchemeException::Reader_Error("Unexpected '.'"); 
+            }
             case '\'' :{
                 cs.get();
                 Datum inner{read_datum(cs)};
