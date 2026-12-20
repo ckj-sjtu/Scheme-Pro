@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include <utility>
 
 namespace Frame {
     namespace {
@@ -73,27 +74,38 @@ namespace Frame {
         root->introduced_aliases.insert_or_assign(introduced, original);
     }
 
-    Env::Env(std::shared_ptr<Env>)
+    Env::Env(std::shared_ptr<Env> parent) : parent_{std::move(parent)}
     {
         // TODO Evaluation: initialize a runtime frame and its enclosing environment.
-        throw std::logic_error("Runtime environment is not implemented");
     }
 
-    Datum_Utility::Datum Env::get(int, int) const
+    Datum_Utility::Datum Env::get(int depth, int index) const
     {
         // TODO Evaluation: retrieve the binding at the lexical address.
-        throw std::logic_error("Runtime environment lookup is not implemented");
+        if(depth < 0 || index < 0) throw std::out_of_range("Invalid lexical address");
+        const Env* frame{this};
+        for(int i = 0; i < depth; ++i){
+            if(frame->parent_ == nullptr) throw std::out_of_range("Environment depth out of range"); 
+            frame = frame->parent_.get();
+        }
+
+        return frame->values_.at(static_cast<std::size_t>(index));
     }
 
-    void Env::set(int, int, Datum_Utility::Datum)
+    void Env::set(int depth, int index, Datum_Utility::Datum value)
     {
         // TODO Evaluation: update the binding at the lexical address.
-        throw std::logic_error("Runtime environment assignment is not implemented");
+        if(depth < 0 || index < 0) throw std::out_of_range("Invalid lexical address");
+        Env* frame{this};
+        for(int i = 0; i < depth; ++i){
+            if(frame->parent_ == nullptr) throw std::out_of_range("Environment depth out of range");
+            frame = frame->parent_.get();
+        }
+        frame->values_.at(static_cast<std::size_t>(index)) = std::move(value);
     }
-
-    void Env::add(Datum_Utility::Datum)
+    void Env::add(Datum_Utility::Datum value)
     {
         // TODO Evaluation: add a binding in the current frame.
-        throw std::logic_error("Runtime environment binding is not implemented");
+        values_.push_back(value);
     }
 }
