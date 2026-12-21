@@ -12,7 +12,7 @@ namespace Expander {
         // Private implementation and state shared by successive top-level forms.
         // Define Impl in Expander.cpp; its representation is part of the task.
         struct Impl;
-        std::unique_ptr<Impl> impl_;
+        std::unique_ptr<Impl> impl_;//指向Impl对象的指针
     public:
         Expander();
         ~Expander();

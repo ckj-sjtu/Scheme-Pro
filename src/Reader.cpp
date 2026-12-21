@@ -305,6 +305,14 @@ namespace Reader {
             }
             if(ch == '.'){
                 cs.get();
+                if (cs.peek() == '.') {
+                    cs.get();
+                    if (cs.peek() != '.') throw SchemeException::Reader_Error("Invalid token");
+                    cs.get();
+                    if (!at_delim(cs)) throw SchemeException::Reader_Error("Invalid token");
+                    elems.push_back(Datum(new SymbolDatum("...")));
+                    continue;
+                }
                 if(!at_delim(cs) || elems.empty() || tail != std::nullopt){
                     throw SchemeException::Reader_Error("Invalid dotted list");
                 }
