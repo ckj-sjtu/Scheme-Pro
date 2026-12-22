@@ -2,6 +2,7 @@
 #include "Evaluator.h"
 #include "Frame.h"
 #include "Reader.h"
+#include "Expander.h"
 
 #include <cstdio>
 #include <iostream>
@@ -30,6 +31,7 @@ int main()
     // After Subtask 5, expand each datum before analysis.
     Reader::CharStream input(std::cin);
     Frame::CompileEnv compile_environment;
+    Expander::Expander expander;
 
     std::shared_ptr<Frame::Env> environment;
     try{
@@ -45,8 +47,17 @@ int main()
         if(!has_next_datum(input)) break;
         try{
             Datum_Utility::Datum source{Reader::read_datum(input)};
-            auto ast{Analyzer::analyze(source, compile_environment)};
-            Datum_Utility::Datum value{Evaluator::evaluate(*ast.get(), *environment, true)};
+            auto expanded = expander.expand_top_level(source);
+
+            if (!expanded) {
+                continue;
+            }
+
+            expander.register_aliases(compile_environment);
+
+            auto ast = Analyzer::analyze(*expanded, compile_environment);
+            Datum_Utility::Datum value{
+                Evaluator::evaluate(*ast.get(), *environment, true)};
 
             if(value.getType() != Datum_Utility::Datum_Type::D_Void){
                 value.base->write(std::cout);
