@@ -192,6 +192,7 @@ namespace {
 namespace Evaluator {
     EvalResult::EvalResult(Datum value) : result(std::move(value)) {}
     EvalResult::EvalResult(TailCall call) : result(std::move(call)) {}
+    //把一个尾调用包装成"EvalResult"
     EvalResult EvalResult::tail_call(Datum procedure, std::vector<Datum> arguments,
                                      std::shared_ptr<Env> environment)
     {
@@ -241,8 +242,7 @@ namespace Evaluator {
         for(std::size_t i = 0; i + 1 < body.size(); ++i){
             (void)Evaluator::evaluate(*body[i].get(), *call_environment, false);
         }
-        Datum_Utility::Datum result{Evaluator::evaluate(*body.back().get(), *call_environment, false)};
-        return EvalResult{std::move(result)};
+        return body.back()->eval(*call_environment, true);
     }
 
     Datum evaluate(const ASTNodeBase& node, Env& env, bool tail_position)

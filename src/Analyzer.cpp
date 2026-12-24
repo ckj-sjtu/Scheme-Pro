@@ -49,11 +49,14 @@ namespace Analyzer {
         std::vector<AST::ASTNode> operands_;
     public:
         explicit CallNode(AST::ASTNode operator_node, std::vector<AST::ASTNode> operands) : operator_{std::move(operator_node)}, operands_{std::move(operands)}{}
-        Evaluator::EvalResult eval(Frame::Env& env, bool) const override{
+        Evaluator::EvalResult eval(Frame::Env& env, bool tail_position) const override{
             auto procedure{Evaluator::evaluate(*operator_.get(), env, false)};
             std::vector<Datum_Utility::Datum> arguments;
             for(const auto& operand : operands_){
                 arguments.push_back(Evaluator::evaluate(*operand.get(), env, false));
+            }
+            if(tail_position){
+                return Evaluator::EvalResult::tail_call(std::move(procedure), std::move(arguments), env.shared_from_this());
             }
             auto result{Evaluator::apply(procedure, arguments, env)};
             return Evaluator::EvalResult(std::move(result));
@@ -70,10 +73,12 @@ namespace Analyzer {
             auto test_value{Evaluator::evaluate(*test_.get(), env ,false)};
             const bool is_false{test_value.getType() == Datum_Utility::Datum_Type::D_Boolean && !std::static_pointer_cast<Datum_Utility::BooleanDatum>(test_value.base)->value};
             if(!is_false){
+                if(tail_position) return consequent_->eval(env, true);
                 auto result{Evaluator::evaluate(*consequent_.get(), env, tail_position)};
                 return Evaluator::EvalResult(std::move(result));
             }
             if(alternative_){
+                if(tail_position) return (*alternative_)->eval(env, true);
                 auto result{Evaluator::evaluate(*(alternative_->get()), env, tail_position)};
                 return Evaluator::EvalResult{std::move(result)};
             }
