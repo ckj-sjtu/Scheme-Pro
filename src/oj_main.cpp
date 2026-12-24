@@ -121,6 +121,7 @@ namespace {
 
 int main()
 {
+    // Bonus: A (proper tail recursion) + D (git history organization)
     std::string mode;
     if (!std::getline(std::cin, mode)) {
         write_error();

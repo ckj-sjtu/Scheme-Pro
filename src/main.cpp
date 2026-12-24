@@ -27,6 +27,7 @@ namespace{
 }
 int main()
 {
+    // Bonus: A (proper tail recursion) + D (git history organization)
     // TODO main interactive loop: connect Reader, Analyzer and Evaluation.
     // After Subtask 5, expand each datum before analysis.
     Reader::CharStream input(std::cin);
